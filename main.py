@@ -1,15 +1,61 @@
 import json
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import os
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from typing import List, Dict
 
 # تهيئة تطبيق FastAPI
 app = FastAPI()
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ICONS_DIR = BASE_DIR  # الأيقونات في جذر المشروع
+
+# بيانات تطبيق الويب عشان اللعبة تتثبت على الشاشة الرئيسية
+MANIFEST = {
+    "name": "هبد X هبد",
+    "short_name": "هبد X هبد",
+    "description": "لعبة تخمين الكلمات بالأسئلة",
+    "lang": "ar",
+    "dir": "rtl",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffe4e1",
+    "theme_color": "#ff4d6d",
+    "icons": [
+        {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+
+ALLOWED_ICONS = {
+    "icon-512.png",
+    "icon-192.png",
+    "apple-touch-icon-180.png",
+    "icon-32.png",
+    "icon-maskable-512.png",
+}
 
 @app.get("/")
 def home():
     # بنقدّم صفحة اللعبة نفسها بدل ما نرجّع JSON
-    return FileResponse("game.html")
+    return FileResponse(os.path.join(BASE_DIR, "game.html"))
+
+@app.get("/manifest.json")
+def web_manifest():
+    return JSONResponse(MANIFEST, media_type="application/manifest+json")
+
+@app.get("/icons/{name}")
+def icon(name: str):
+    if name not in ALLOWED_ICONS:
+        raise HTTPException(status_code=404, detail="icon not found")
+    return FileResponse(os.path.join(ICONS_DIR, name), media_type="image/png")
+
+@app.get("/favicon.ico")
+def favicon():
+    return FileResponse(os.path.join(ICONS_DIR, "icon-32.png"), media_type="image/png")
 
 @app.get("/health")
 def health():
