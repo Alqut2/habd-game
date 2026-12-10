@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="هبد فى هبد">
+    <title>هبد X هبد</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* التنسيقات الأساسية لتنظيف الصفحة */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #fff0f5;
+            font-family: 'Cairo', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        header {
+            margin-top: 2vh;
+        }
+
+        .logo {
+            font-size: 3rem;
+            color: #ff4d6d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-shadow: 0 4px 10px rgba(255, 77, 109, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .logo .material-symbols-outlined {
+            font-size: 3.5rem;
+            color: #d81b60;
+        }
+
+        h2.logo {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: 100%;
+            min-height: 0;
+        }
+
+        /* ================= تنسيقات الشاشات (Sections) ================= */
+        .page_1 {
+            display: flex;
+            flex-direction: column;
+            gap: 50px;
+            width: 100%;
+        }
+
+        /* دمجنا page_2 و page_3 في نفس التنسيق عشان يبقوا مخفيين في البداية */
+        .page_2,
+        .page_3 {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* ================= تنسيقات الشاشة الأولى ================= */
+        .game {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .information {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .information button {
+            width: auto;
+            padding: 10px 20px;
+            font-size: 1rem;
+            background: #ffe4e1;
+            color: #d81b60;
+            border: 1px dashed #ffb3c1;
+        }
+
+        /* ================= تنسيقات الشاشة التانية والتالتة (الفورم) ================= */
+        .form {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(255, 77, 109, 0.15);
+            border: 2px solid rgba(255, 77, 109, 0.1);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .form form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input input,
+        .num_of_rounds select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ffe4e1;
+            border-radius: 12px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            color: #d81b60;
+            text-align: center;
+            background-color: #fffafb;
+        }
+
+        .input input:focus,
+        .num_of_rounds select:focus {
+            border-color: #ff4d6d;
+        }
+
+        .num_of_rounds label {
+            display: block;
+            margin-bottom: 8px;
+            color: #d81b60;
+            font-weight: bold;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* ================= التصميم الموحد للزراير ================= */
+        button {
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            padding: 15px 40px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 80%;
+            max-width: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #ff4d6d, #ff758c);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #ff4d6d;
+            border: 2px solid #ff4d6d;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.1);
+        }
+
+        footer {
+            margin-bottom: 20px;
+            color: #ff8fa3;
+            font-size: 1rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        /* ================= تنسيقات الشاشة الرابعة (واجهة اللعب المحدثة) ================= */
+        .page-4 {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            flex-grow: 1;
+            min-height: 0;
+            gap: 12px;
+            padding: 10px;
+            overflow: hidden;
+            /* لمنع الاسكرول في الصفحة الأساسية */
+        }
+
+        /* الهيدر العلوي للإعدادات */
+        .top-header-nav {
+            display: flex;
+            flex-direction: row;
+            /* عشان نجبرهم يبقوا على نفس السطر */
+            justify-content: space-between;
+            /* ده اللي بيرمي الكلمة أقصى اليمين والزرار أقصى الشمال */
+            align-items: center;
+            width: 100%;
+            color: #d81b60;
+            margin-bottom: 10px;
+        }
+
+        .top-header-nav h1 {
+            font-size: 1.3rem;
+            font-weight: 900;
+            margin: 0;
+            white-space: nowrap;
+            /* ده السطر السحري اللي بيمنع PLAYING NOW تتقسم على سطرين أبداً */
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: #d81b60;
+            cursor: pointer;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: right;
+            margin-right: 10px;
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* شريط النتيجة */
+        .game-score-bar {
+            background: linear-gradient(to right, #ff4d6d, #ff758c);
+            border-radius: 50px;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 77, 109, 0.3);
+            flex-shrink: 0;
+            margin-top: -20px;
+        }
+
+        .score-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.2;
+        }
+
+        .score-box span:first-child {
+            font-size: 0.75rem;
+            opacity: 0.9;
+        }
+
+        .score-box span:last-child {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .turn-indicator {
+            font-weight: bold;
+            font-size: 1.1rem;
+            animation: pulse 2s infinite;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+            }
+
+            50% {
+                transform: scale(1.05);
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            }
+
+            100% {
+                transform: scale(1);
+                text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+            }
+        }
+
+        /* لوحة التحكم (مربعي) */
+        .player-dashboard {
+            background: white;
+            border: 2px dashed #ff4d6d;
+            border-radius: 15px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 4px 10px rgba(216, 27, 96, 0.05);
+            flex-shrink: 0;
+        }
+
+        .pills-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .pill {
+            background: #ffe9e9;
+            color: #b60e3d;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .target-word-display {
+            text-align: center;
+        }
+
+        .target-word-display p {
+            color: #5a4042;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 2px;
+        }
+
+        .target-word-display h2 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #d81b60;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .instruction-bar {
+            background: #fff8e1;
+            border: 1px solid #ffecb3;
+            color: #f57f17;
+            padding: 6px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .dashboard-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .dash-btn {
+            flex: 1;
+            padding: 8px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+            font-family: 'Cairo';
+        }
+
+        .btn-history {
+            border: 2px solid #ff4d6d;
+            color: #ff4d6d;
+            background: white;
+        }
+
+        .btn-my-cards {
+            background: #ff4d6d;
+            color: white;
+            border: none;
+        }
+
+        /* منطقة الخصم */
+        .opponent-dashboard {
+            background: white;
+            border-radius: 15px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-height: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .opponent-dashboard h3 {
+            color: #d81b60;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .opp-chat-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .opp-chat-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* زراير الأكشن */
+        .action-grid {
+            display: inline-flex;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .action-btn-new {
+            padding: 10px 5px;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            border: none;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-family: 'Cairo';
+        }
+
+        .action-btn-new:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .bg-green {
+            background: #2ecc71;
+        }
+
+        .bg-red {
+            background: #e74c3c;
+        }
+
+        .bg-yellow {
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+        }
+
+        .bg-purple {
+            background: #8e44ad;
+        }
+
+        /* شريط الإدخال */
+        .bottom-input-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: transparent;
+            /* شيلنا الخلفية البيضا الكبيرة اللي كانت ضاماهم */
+            padding: 5px 0;
+            flex-shrink: 0;
+        }
+
+        .bottom-input-bar input {
+            flex-grow: 1;
+            border: 2px solid #f8dcdd;
+            /* الإطار البينك الفاتح بتاع الصورة */
+            background: #fff0f0;
+            padding: 12px 20px;
+            border-radius: 50px;
+            outline: none;
+            font-family: 'Cairo', sans-serif;
+            color: #b60e3d;
+            font-weight: bold;
+            transition: border-color 0.3s;
+        }
+
+        .bottom-input-bar input:focus {
+            border-color: #b60e3d;
+            /* الإطار يغمق لما تدوس عليه وتكتب */
+        }
+
+        .send-icon-btn {
+            background: #b60e3d;
+            color: white;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(182, 14, 61, 0.3);
+            transition: transform 0.2s;
+            padding: 0;
+            /* ضفنا دي عشان نلغي الوراثة */
+        }
+
+        .send-icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .send-icon-btn span {
+            font-variation-settings: 'FILL' 1;
+        }
+
+        /* عشان الأيقونة تبقى مليانة ومجسمة */
+
+        .mic-icon-btn {
+            background: transparent;
+            border: none;
+            color: #b60e3d;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            width: auto;
+            max-width: none;
+        }
+
+        .mic-icon-btn span {
+            font-size: 28px;
+            font-variation-settings: 'FILL' 1;
+            margin-right: 10px;
+        }
+
+        /* ================= الشاشات المنبثقة (Modals) ================= */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(3px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 80vh;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #d81b60;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .modal-body::-webkit-scrollbar {
+            display: none;
+        }
+
+        .close-modal-btn {
+            background: #ff4d6d;
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            font-family: 'Cairo';
+            cursor: pointer;
+            align-self: center;
+        }
+
+        /* كروت المودال */
+        .cards-modal-grid {
+            display: flex;
+            gap: 10px;
+        }
+
+        .big-card-btn {
+            flex: 1;
+            padding: 20px 10px;
+            border-radius: 15px;
+            color: white;
+            border: none;
+            font-weight: bold;
+            font-family: 'Cairo';
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+
+        .big-card-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .card-g {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+
+        .card-r {
+            background: linear-gradient(135deg, #ff4d6d, #d81b60);
+        }
+
+        /* ================= تنسيقات الشاشة الخامسة (شاشة النتيجة - التصميم الجديد) ================= */
+        .page_5 {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 450px;
+            margin: 0 auto;
+            padding: 20px;
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        .result-header {
+            text-align: center;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            animation-delay: 0.1s;
+        }
+
+        .result-header h2 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 15px;
+            line-height: 1.2;
+        }
+
+        .final-score-pill {
+            display: inline-flex;
+            align-items: center;
+            background-color: #ffe4e1;
+            color: #d81b60;
+            padding: 8px 24px;
+            border-radius: 9999px;
+            font-weight: bold;
+            font-size: 1.25rem;
+            border: 2px solid rgba(255, 77, 109, 0.1);
+        }
+
+        .reveal-card-wrapper {
+            width: 100%;
+            margin-top: 30px;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            animation-delay: 0.3s;
+        }
+
+        .new-revealed-card {
+            background-color: white;
+            padding: 40px 20px;
+            border-radius: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(216, 27, 96, 0.08);
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='32' ry='32' stroke='%23ff4d6d' stroke-width='4' stroke-dasharray='8%2c 12' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+            transition: transform 0.5s;
+        }
+
+        .new-revealed-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .new-revealed-card p {
+            color: #5a4042;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        .word-wrapper {
+            position: relative;
+        }
+
+        .word-wrapper h3 {
+            font-size: 4rem;
+            font-weight: 900;
+            color: #d81b60;
+            line-height: 1;
+            transition: transform 0.3s;
+        }
+
+        .new-revealed-card:hover .word-wrapper h3 {
+            transform: scale(1.1);
+        }
+
+        .bounce-dot {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 25px;
+            height: 25px;
+            background-color: #ff758c;
+            border-radius: 50%;
+            animation: bounce 1s infinite;
+        }
+
+        .result-actions {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            animation-delay: 0.5s;
+        }
+
+        .btn-replay,
+        .btn-home {
+            width: 100%;
+            max-width: 100%;
+            height: 60px;
+            border-radius: 12px;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border: none;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-weight: bold;
+        }
+
+        .btn-replay {
+            background: linear-gradient(to right, #ff4d6d, #ff758c);
+            color: white;
+            box-shadow: 0 4px 0 0 #b60e3d;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-replay:active {
+            box-shadow: 0 0px 0 0 #b60e3d;
+            transform: translateY(4px);
+        }
+
+        .btn-home {
+            background-color: white;
+            color: #ff4d6d;
+            border: 2px solid #ff4d6d;
+            transition: background-color 0.3s;
+        }
+
+        .btn-home:hover {
+            background-color: #fff0f5;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(40px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(-25%);
+                animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+            }
+
+            50% {
+                transform: none;
+                animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+            }
+        }
+
+        /* ================= تأثير الهزة للخسران ================= */
+        @keyframes shake {
+            0% {
+                transform: translate(1px, 1px) rotate(0deg);
+            }
+
+            10% {
+                transform: translate(-1px, -2px) rotate(-1deg);
+            }
+
+            20% {
+                transform: translate(-3px, 0px) rotate(1deg);
+            }
+
+            30% {
+                transform: translate(3px, 2px) rotate(0deg);
+            }
+
+            40% {
+                transform: translate(1px, -1px) rotate(1deg);
+            }
+
+            50% {
+                transform: translate(-1px, 2px) rotate(-1deg);
+            }
+
+            60% {
+                transform: translate(-3px, 1px) rotate(0deg);
+            }
+
+            70% {
+                transform: translate(3px, 1px) rotate(-1deg);
+            }
+
+            80% {
+                transform: translate(-1px, -1px) rotate(1deg);
+            }
+
+            90% {
+                transform: translate(1px, 2px) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(1px, -2px) rotate(-1deg);
+            }
+        }
+
+        .shake-effect {
+            animation: shake 0.5s;
+            /* الهزة هتقعد نص ثانية */
+            background-color: #ffebee !important;
+            /* لون أحمر خفيف ورا */
+        }
+
+        /* ================= تنسيقات شاشة الإعدادات الجديدة ================= */
+        .settings-modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 20px 40px rgba(216, 27, 96, 0.08);
+            border: 2px solid #f8dcdd;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .settings-header h2 {
+            color: #b60e3d;
+            font-size: 1.5rem;
+            font-weight: 900;
+            margin: 0;
+        }
+
+        .settings-close-btn {
+            background: #fff0f0;
+            border: none;
+            color: #5a4042;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            padding: 0;
+        }
+
+        .settings-close-btn:hover {
+            background: #f8dcdd;
+        }
+
+        .settings-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 5px;
+        }
+
+        .settings-label {
+            color: #5a4042;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .settings-code {
+            color: #ff4d6d;
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .settings-copy-btn {
+            background: transparent;
+            border: 2px dashed #e2bec0;
+            color: #b60e3d;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-family: 'Cairo', sans-serif;
+            font-weight: bold;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+            width: auto;
+        }
+
+        .settings-copy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .settings-opponent-card {
+            background: #fff8f7;
+            border: 1px solid #f8dcdd;
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .settings-opponent-name {
+            color: #ff4d6d;
+            font-size: 1.8rem;
+            font-weight: 900;
+            margin: 5px 0;
+        }
+
+        .settings-status-pill {
+            background: #ffffff;
+            padding: 5px 15px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+            color: #d97706;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .settings-withdraw-btn {
+            background: #ff4d6d;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-family: 'Cairo', sans-serif;
+            font-weight: bold;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #91002d;
+            transition: transform 0.1s, box-shadow 0.1s;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .settings-withdraw-btn:active {
+            box-shadow: 0 0 0 #91002d;
+            transform: translateY(4px);
+        }
+
+        /* ================= إشعار الكروت المنبثق ================= */
+        .card-alert-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2000;
+            padding: 22px 26px;
+            border-radius: 22px;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+            width: 85%;
+            max-width: 340px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+            animation: popAlert 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .card-alert-red {
+            background: linear-gradient(135deg, #ff4d6d, #c9184a);
+            border: 3px solid #ffb3c1;
+        }
+
+        .card-alert-green {
+            background: linear-gradient(135deg, #2ecc71, #1e8449);
+            border: 3px solid #a9dfbf;
+        }
+
+        @keyframes popAlert {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.7);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">هبد<span class="material-symbols-outlined">close</span>هبد</h1>
+    </header>
+
+    <main>
+        <section class="page_1" id="home-screen">
+            <div class="game">
+                <button class="btn-primary create" onclick="showPage('create-room-screen')">إنشاء غرفة</button>
+                <button class="btn-secondary joining" onclick="showPage('join-room-screen')">إنضمام إلى غرفة</button>
+            </div>
+
+            <div class="information">
+                <button class="sit"><span class="material-symbols-outlined">settings</span> الإعدادات</button>
+                <button class="h_t_p"><span class="material-symbols-outlined">help</span> كيفية اللعب</button>
+            </div>
+        </section>
+
+        <section class="page_2" id="create-room-screen">
+            <h2 class="logo">إنشاء غرفة جديدة</h2>
+            <div class="form">
+                <form action="">
+                    <div class="input">
+                        <input type="text" placeholder="اسم الغرفة" required name="room_name" minlength="5"
+                            maxlength="20">
+                    </div>
+                    <div class="num_of_rounds">
+                        <label for="num_of_rounds">عدد الجولات</label>
+                        <select name="n_o_r" id="num_of_rounds" required>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4" selected>4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                    <div class="buttons">
+                        <button type="button" class="btn-primary" onclick="createGame()">تأكيد الإنشاء</button>
+                        <button type="button" class="btn-secondary" onclick="showPage('home-screen')">الرجوع
+                            للرئيسية</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="page_3" id="join-room-screen">
+            <h2 class="logo">إنضمام إلى غرفة</h2>
+            <div class="form">
+                <form onsubmit="event.preventDefault();">
+                    <div class="input">
+                        <input type="text" required placeholder="كود الغرفة (مثال: 12345)" minlength="4" maxlength="6"
+                            name="room_code">
+                    </div>
+                    <div class="buttons">
+                        <button type="button" class="btn-primary" onclick="joinGame()">تأكيد الانضمام</button>
+                        <button type="button" class="btn-secondary" onclick="showPage('home-screen')">رجوع
+                            للرئيسية</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+        <section class="page-4" id="gameplay-screen">
+            <div class="top-header-nav">
+                <button class="icon-btn" onclick="toggleSettingsModal()"><span
+                        class="material-symbols-outlined">settings</span></button>
+                <h1>PLAYING NOW</h1>
+            </div>
+
+            <div class="game-score-bar">
+                <div class="score-box">
+                    <span id="my-score">0</span>
+                </div>
+                <div class="turn-indicator" id="turn-status">
+                    <span>👑</span><span>دورك للتخمين</span>
+                </div>
+                <div class="score-box">
+                    <span id="opponent-score">0</span>
+                </div>
+            </div>
+
+            <div class="player-dashboard">
+                <div class="pills-row">
+                    <span class="pill" id="current-category">التصنيف الحالي: ؟؟؟</span>
+                    <span class="pill" id="current-round">الجولة: 1</span>
+                </div>
+                <div class="target-word-display">
+                    <p>كارت الخصم:</p>
+                    <h2 id="secret-card">؟؟؟</h2>
+                </div>
+                <div class="instruction-bar" id="radar-bar" style="display: none;">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">bolt</span>
+                    <span id="radar-text">إشعار هنا</span>
+                </div>
+                <div class="dashboard-buttons">
+                    <button class="dash-btn btn-history" onclick="toggleHistoryModal()">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">description</span> سجل أسئلتي
+                    </button>
+                    <button class="dash-btn btn-my-cards" onclick="toggleCardsModal()">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">style</span> كروتي
+                    </button>
+                </div>
+            </div>
+
+            <div class="opponent-dashboard">
+                <h3>أسئلة الخصم <span
+                        style="width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; display: inline-block; animation: pulse 2s infinite;"></span>
+                </h3>
+                <div class="opp-chat-container" id="opponent-chat">
+                </div>
+            </div>
+
+            <div class="action-grid">
+                <button class="action-btn-new bg-green yes-btn" onclick="sendAction('yes')">أيوة</button>
+                <button class="action-btn-new bg-red no-btn" onclick="sendAction('no')">لأ</button>
+                <button class="action-btn-new bg-yellow custom-btn" onclick="sendAction('hint')">تلميح</button>
+                <button class="action-btn-new bg-purple correct-btn" onclick="sendAction('correct_answer')">إجابة
+                    صحيحة</button>
+            </div>
+
+            <div class="bottom-input-bar">
+                <button class="mic-icon-btn" onclick="toggleRecording()"><span
+                        class="material-symbols-outlined">mic</span></button>
+                <input id="chat-input" type="text" placeholder="أكتب سؤالك هنا...">
+                <button class="send-icon-btn" id="send-btn" onclick="sendMessage()"><span
+                        class="material-symbols-outlined" style="font-size: 20px;">send</span></button>
+            </div>
+        </section>
+
+        <div class="modal-overlay" id="history-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span>سجل أسئلتي</span>
+                </div>
+                <div class="modal-body" id="my-chat" style="height: 300px;">
+                </div>
+                <button class="close-modal-btn" onclick="toggleHistoryModal()">إغلاق</button>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="cards-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span>كروتي الاستراتيجية</span>
+
+                </div>
+                <div class="cards-modal-grid">
+                    <button class="big-card-btn card-g green-card"
+                        onclick="sendAction('green_card'); toggleCardsModal();">
+                        <span class="material-symbols-outlined" style="font-size: 32px;">style</span>
+                        كارت أخضر
+                    </button>
+                    <button class="big-card-btn card-r red-card" onclick="sendAction('red_card'); toggleCardsModal();">
+                        <span class="material-symbols-outlined" style="font-size: 32px;">style</span>
+                        كارت أحمر
+                    </button>
+                </div>
+                <button class="close-modal-btn" onclick="toggleCardsModal()">إغلاق</button>
+            </div>
+        </div>
+        <div class="modal-overlay" id="settings-modal">
+            <div class="settings-modal-box">
+                <div class="settings-header">
+                    <h2>إعدادات الغرفة</h2>
+                    <button class="settings-close-btn" onclick="toggleSettingsModal()">
+                        <span class="material-symbols-outlined" style="font-weight: bold;">close</span>
+                    </button>
+                </div>
+
+                <div class="settings-section">
+                    <p class="settings-label">كود الغرفة:</p>
+                    <h2 class="settings-code" id="room-code-display">---</h2>
+                    <button class="settings-copy-btn" onclick="copyRoomCode()">
+                        <span class="material-symbols-outlined">content_copy</span> نسخ الكود
+                    </button>
+                </div>
+
+                <div class="settings-opponent-card">
+                    <p class="settings-label">الخصم:</p>
+                    <h3 class="settings-opponent-name" id="opponent-name-display">غير معروف</h3>
+                    <div class="settings-status-pill">
+                        <span>⏳</span>
+                        <span id="opponent-status-display">في الانتظار...</span>
+                    </div>
+                </div>
+
+                <button class="settings-withdraw-btn" onclick="withdrawGame()">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">logout</span>
+                    انسحاب من المباراة
+                </button>
+            </div>
+        </div>
+        <section class="page_5" id="result-screen">
+            <div class="result-header">
+                <h2 id="winner-title">مبروك يا بطل! 🏆</h2>
+                <div class="final-score-pill" id="final-score">
+                    أنا 2 - الخصم 1
+                </div>
+            </div>
+
+            <div class="reveal-card-wrapper">
+                <div class="new-revealed-card">
+                    <p>الكلمة السرية كانت</p>
+                    <div class="word-wrapper">
+                        <h3 id="correct-word">مغني</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-actions">
+                <button class="btn-replay" onclick="location.reload()">
+                    <span class="material-symbols-outlined">replay</span> نلعب تاني
+                </button>
+                <button class="btn-home" onclick="showPage('home-screen')">
+                    <span class="material-symbols-outlined">home</span> خروج للرئيسية
+                </button>
+            </div>
+        </section>
+        <div class="card-alert-popup" id="card-alert-popup">
+            <span class="material-symbols-outlined" id="card-alert-icon" style="font-size: 42px;">warning</span>
+            <p id="card-alert-text" style="font-size: 1.1rem; margin: 0; line-height: 1.5;"></p>
+        </div>
+    </main>
+
+    <footer>صنع بواسطة عبده القط</footer>
+
+    <script>
+        function showPage(pageId) {
+            document.getElementById('home-screen').style.display = 'none';
+            document.getElementById('create-room-screen').style.display = 'none';
+            document.getElementById('join-room-screen').style.display = 'none';
+            document.getElementById('gameplay-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+
+            document.getElementById(pageId).style.display = 'flex';
+
+            const header = document.querySelector('header');
+
+            if (pageId === 'gameplay-screen') {
+                header.style.display = 'none';
+                document.getElementById('my-score').innerText = 'أنا: 0';
+                document.getElementById('opponent-score').innerText = 'الخصم: 0';
+                document.getElementById('turn-status').innerText = '👑 دورك للتخمين';
+                document.getElementById('secret-card').innerText = '🔒 كارت الخصم السري';
+            } else {
+                header.style.display = 'block';
+            }
+        }
+
+        // ================= كود الاتصال بالسيرفر (WebSockets) =================
+        let websocket = null;
+        let playerName = "لاعب_" + Math.floor(Math.random() * 1000);
+
+        function createGame() {
+            // بنقرأ اسم الغرفة وعدد الجولات
+            const roomInput = document.querySelector('.page_2 input[name="room_name"]');
+            const roundsInput = document.getElementById('num_of_rounds');
+
+            const roomId = roomInput.value.trim();
+            const rounds = roundsInput.value;
+
+            if (roomId === "") {
+                alert("اكتب اسم الغرفة الأول يا هندسة!");
+                return;
+            }
+
+            // ربطناها بالسيرفر المحلي على جهازك
+            websocket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${roomId}/${playerName}?action=create&rounds=${rounds}`);
+            setupWebSocket();
+        }
+
+        function joinGame() {
+            // بنقرأ كود الغرفة بس
+            const roomInput = document.querySelector('.page_3 input[name="room_code"]');
+            const roomId = roomInput.value.trim();
+
+            if (roomId === "") {
+                alert("اكتب كود الغرفة الأول يا هندسة!");
+                return;
+            }
+
+            // ربطناها بالسيرفر المحلي على جهازك
+            websocket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${roomId}/${playerName}?action=join`);
+            setupWebSocket();
+        }
+
+        // دالة موحدة لتشغيل أحداث السيرفر (عشان الكود يبقى نضيف)
+        function setupWebSocket() {
+            websocket.onopen = function () {
+                showPage('gameplay-screen');
+                setTurnState(false, "waiting");
+            };
+
+            websocket.onmessage = function (event) {
+                const serverData = JSON.parse(event.data);
+                displayMessage(serverData);
+            };
+
+            websocket.onclose = function () {
+                alert("تم قطع الاتصال بالسيرفر!");
+                showPage('home-screen');
+            };
+        }
+
+        // ================= دوال الدردشة واللعب =================
+
+        function sendMessage() {
+            const inputField = document.getElementById('chat-input');
+            const messageText = inputField.value;
+
+            if (messageText.trim() !== "" && websocket) {
+                const dataToSend = {
+                    type: "chat",
+                    message: messageText
+                };
+                websocket.send(JSON.stringify(dataToSend));
+                inputField.value = "";
+            }
+        }
+
+        function sendAction(actionType) {
+            if (websocket) {
+                const dataToSend = {
+                    type: "action",
+                    action: actionType
+                };
+                websocket.send(JSON.stringify(dataToSend));
+            }
+        }
+
+        // متغير عالمي لتتبع الكروت اللي استخدمناها في الجولة دي
+        let myUsedCards = { red_card: false, green_card: false, hint: false };
+
+        // دالة حكم الراية المطورة 
+        function setTurnState(isMyTurn, phase) {
+            const turnStatusElement = document.getElementById('turn-status');
+            const chatInput = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('send-btn');
+
+            const answerButtons = document.querySelectorAll('.yes-btn, .no-btn, .correct-btn');
+            const greenBtn = document.querySelector('.green-card');
+            const redBtn = document.querySelector('.red-card');
+            const hintBtn = document.querySelector('.custom-btn');
+
+            // --- إضافة حالة الانتظار (تجميد كامل) ---
+            if (phase === "waiting") {
+                turnStatusElement.innerText = '⏳ في انتظار الخصم...';
+                turnStatusElement.style.color = '#ffeb3b'; // أصفر مميز
+
+                chatInput.disabled = true;
+                sendBtn.disabled = true;
+                sendBtn.style.opacity = '0.5';
+
+                if (hintBtn) { hintBtn.disabled = true; hintBtn.style.opacity = '0.5'; hintBtn.style.cursor = 'not-allowed'; }
+                if (greenBtn) { greenBtn.disabled = true; greenBtn.style.opacity = '0.5'; greenBtn.style.cursor = 'not-allowed'; }
+                if (redBtn) { redBtn.disabled = true; redBtn.style.opacity = '0.5'; redBtn.style.cursor = 'not-allowed'; }
+
+                answerButtons.forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                });
+                return; // نوقف تنفيذ باقي الدالة هنا
+            }
+            // ----------------------------------------
+
+            // 1. زرار التلميح هيفضل شغال لحد ما الـ 3 محاولات تخلص ويتحرق
+            if (hintBtn) {
+                hintBtn.disabled = myUsedCards.hint;
+                hintBtn.style.opacity = myUsedCards.hint ? '0.5' : '1';
+                hintBtn.style.cursor = myUsedCards.hint ? 'not-allowed' : 'pointer';
+            }
+
+            if (isMyTurn) {
+                if (phase === "ask") {
+                    turnStatusElement.innerText = '👑 دورك تسأل';
+                    turnStatusElement.style.color = 'white';
+
+                    chatInput.disabled = false;
+                    sendBtn.disabled = false;
+                    sendBtn.style.opacity = '1';
+
+                    if (greenBtn) {
+                        greenBtn.disabled = myUsedCards.green_card;
+                        greenBtn.style.opacity = myUsedCards.green_card ? '0.5' : '1';
+                        greenBtn.style.cursor = myUsedCards.green_card ? 'not-allowed' : 'pointer';
+                    }
+                    if (redBtn) {
+                        redBtn.disabled = myUsedCards.red_card;
+                        redBtn.style.opacity = myUsedCards.red_card ? '0.5' : '1';
+                        redBtn.style.cursor = myUsedCards.red_card ? 'not-allowed' : 'pointer';
+                    }
+
+                    answerButtons.forEach(btn => {
+                        btn.disabled = true;
+                        btn.style.opacity = '0.5';
+                        btn.style.cursor = 'not-allowed';
+                    });
+                }
+                else if (phase === "answer") {
+                    turnStatusElement.innerText = '👑 دورك تجاوب';
+                    turnStatusElement.style.color = 'white';
+
+                    chatInput.disabled = true;
+                    sendBtn.disabled = true;
+                    sendBtn.style.opacity = '0.5';
+
+                    if (greenBtn) { greenBtn.disabled = true; greenBtn.style.opacity = '0.5'; greenBtn.style.cursor = 'not-allowed'; }
+                    if (redBtn) { redBtn.disabled = true; redBtn.style.opacity = '0.5'; redBtn.style.cursor = 'not-allowed'; }
+
+                    answerButtons.forEach(btn => {
+                        btn.disabled = false;
+                        btn.style.opacity = '1';
+                        btn.style.cursor = 'pointer';
+                    });
+                }
+                else if (phase === "give_hint") {
+                    turnStatusElement.innerText = '💡 لمح لخصمك';
+                    turnStatusElement.style.color = '#ffeb3b';
+
+                    chatInput.disabled = false;
+                    sendBtn.disabled = false;
+                    sendBtn.style.opacity = '1';
+
+                    if (greenBtn) { greenBtn.disabled = true; greenBtn.style.opacity = '0.5'; greenBtn.style.cursor = 'not-allowed'; }
+                    if (redBtn) { redBtn.disabled = true; redBtn.style.opacity = '0.5'; redBtn.style.cursor = 'not-allowed'; }
+
+                    answerButtons.forEach(btn => {
+                        btn.disabled = true;
+                        btn.style.opacity = '0.5';
+                        btn.style.cursor = 'not-allowed';
+                    });
+                }
+            } else {
+                turnStatusElement.innerText = '⏳ دور الخصم';
+                turnStatusElement.style.color = '#ffccd5';
+
+                chatInput.disabled = true;
+                sendBtn.disabled = true;
+                sendBtn.style.opacity = '0.5';
+
+                if (greenBtn) { greenBtn.disabled = true; greenBtn.style.opacity = '0.5'; greenBtn.style.cursor = 'not-allowed'; }
+                if (redBtn) { redBtn.disabled = true; redBtn.style.opacity = '0.5'; redBtn.style.cursor = 'not-allowed'; }
+
+                answerButtons.forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                });
+            }
+        }
+
+        // دالة رسم الرسالة (من غير أسماء)
+        function displayMessage(data) {
+            const myChatBox = document.getElementById('my-chat');
+            const opponentChatBox = document.getElementById('opponent-chat');
+
+            if (data.type === "game_start") {
+                console.log("🎮 إشعار من السيرفر:", data.message);
+                myUsedCards = { red_card: false, green_card: false, hint: false }; // تصفير الكروت مع بداية الماتش
+
+                // تحديث التصنيف والجولة في الشاشة
+                const categoryElement = document.getElementById('current-category');
+                const roundElement = document.getElementById('current-round');
+                if (categoryElement) categoryElement.innerText = 'التصنيف الحالي: ' + data.category;
+                if (roundElement) roundElement.innerText = 'الجولة: ' + data.current_round;
+
+                // 1. استخراج كلمة الخصم (الكلمة اللي المفروض هو يخمنها وإنت تجاوبه عليها)
+                let opponentWord = "";
+                for (let player in data.words) {
+                    if (player !== playerName) {
+                        opponentWord = data.words[player];
+                    }
+                }
+
+                // 2. عرض الكلمة في الكارت السري بتاع الخصم
+                const secretCard = document.getElementById('secret-card');
+                if (secretCard) {
+                    secretCard.innerText = opponentWord;
+                }
+
+                // 3. عرض إشعار التصنيف في الشات بلون مميز عشان اللاعبين يركزوا
+                const sysMsg = document.createElement('p');
+                sysMsg.innerText = data.message;
+                sysMsg.style.backgroundColor = "#e8eaf6"; // لون أزرق فاتح شيك
+                sysMsg.style.color = "#3f51b5";
+                sysMsg.style.textAlign = "center";
+                sysMsg.style.padding = "8px";
+                sysMsg.style.borderRadius = "8px";
+                sysMsg.style.fontWeight = "bold";
+                sysMsg.style.marginBottom = "10px";
+                document.getElementById('my-chat').appendChild(sysMsg);
+
+                // تحديث حالة الخصم في الإعدادات لـ متصل
+                const opponentStatus = document.getElementById('opponent-status-display');
+                if (opponentStatus) {
+                    opponentStatus.innerHTML = 'متصل الآن 🟢';
+                    opponentStatus.style.color = '#2ecc71';
+                }
+
+                setTurnState(data.current_turn === playerName, data.phase);
+                return;
+            }
+
+            if (data.type === "turn_update") {
+                setTurnState(data.current_turn === playerName, data.phase);
+                return;
+            }
+
+            // استقبال أمر حرق الكارت أو التلميح من السيرفر
+            if (data.type === "card_used") {
+                if (data.player === playerName) {
+                    myUsedCards[data.card] = true; // نسجل إن الكارت ده اتحرق
+
+                    // نقفل الزرار اللي اتحرق فوراً في الشاشة حسب نوعه
+                    if (data.card === "hint") {
+                        const hintBtn = document.querySelector('.custom-btn');
+                        if (hintBtn) { hintBtn.disabled = true; hintBtn.style.opacity = '0.5'; hintBtn.style.cursor = 'not-allowed'; }
+                    } else if (data.card === "red_card") {
+                        const redBtn = document.querySelector('.red-card');
+                        if (redBtn) { redBtn.disabled = true; redBtn.style.opacity = '0.5'; redBtn.style.cursor = 'not-allowed'; }
+                    } else if (data.card === "green_card") {
+                        const greenBtn = document.querySelector('.green-card');
+                        if (greenBtn) { greenBtn.disabled = true; greenBtn.style.opacity = '0.5'; greenBtn.style.cursor = 'not-allowed'; }
+                    }
+                }
+                return;
+            }
+
+            if (data.type === "score_update") {
+                console.log("🏆 تحديث النتيجة:", data.message);
+                // 1. تصفير الكروت
+                myUsedCards = { red_card: false, green_card: false, hint: false };
+
+                // تحديث التصنيف والجولة في الشاشة
+                const categoryElement = document.getElementById('current-category');
+                const roundElement = document.getElementById('current-round');
+                if (categoryElement) categoryElement.innerText = 'التصنيف الحالي: ' + data.category;
+                if (roundElement) roundElement.innerText = 'الجولة: ' + data.current_round;
+
+                // 2. تحديث السكور في الشاشة والاحتفال
+                if (data.winner === playerName) {
+                    document.getElementById('my-score').innerText = 'أنا: ' + data.score;
+
+                    // --- إطلاق الألعاب النارية للكسبان ---
+                    confetti({
+                        particleCount: 150, // عدد الورق المتطاير
+                        spread: 80,         // زاوية الانتشار
+                        origin: { y: 0.6 }, // يبدأ منين في الشاشة
+                        colors: ['#ff4d6d', '#4CAF50', '#ffeb3b', '#9c27b0'] // ألوان اللعبة بتاعتك
+                    });
+                } else {
+                    document.getElementById('opponent-score').innerText = 'الخصم: ' + data.score;
+                }
+
+                // 3. عقاب الخسران (هزة الشاشة الدرامية)
+                if (data.loser === playerName) {
+                    document.body.classList.add('shake-effect');
+                    setTimeout(() => {
+                        document.body.classList.remove('shake-effect');
+                    }, 500);
+                }
+
+                // 4. مسح الشات القديم عشان الجولة الجديدة
+                document.getElementById('my-chat').innerHTML = "";
+                document.getElementById('opponent-chat').innerHTML = "";
+
+                // 5. استخراج وعرض الكلمة الجديدة للخصم
+                let newOpponentWord = "";
+                for (let p in data.words) {
+                    if (p !== playerName) {
+                        newOpponentWord = data.words[p];
+                    }
+                }
+                const secretCard = document.getElementById('secret-card');
+                if (secretCard) {
+                    secretCard.innerText = newOpponentWord;
+                }
+
+                // 6. إشعار التصنيف الجديد في الشات
+                const sysMsg = document.createElement('p');
+                sysMsg.innerText = data.message;
+                sysMsg.style.backgroundColor = "#e8eaf6";
+                sysMsg.style.color = "#3f51b5";
+                sysMsg.style.textAlign = "center";
+                sysMsg.style.padding = "8px";
+                sysMsg.style.borderRadius = "8px";
+                sysMsg.style.fontWeight = "bold";
+                sysMsg.style.marginBottom = "10px";
+                document.getElementById('my-chat').appendChild(sysMsg);
+
+                // 7. نقل الدور للكسبان عشان يسأل
+                setTurnState(data.next_turn === playerName, data.phase);
+                return;
+            }
+
+            if (data.type === "system") {
+                console.log("🔔 إشعار نظام:", data.message);
+
+                // لو الرسالة فيها كلمة "خرج"، معناها الخصم قفل اللعبة أو انسحب
+                if (data.message.includes("خرج")) {
+                    alert("🏃‍♂️💨 خصمك انسحب من المباراة!");
+                    if (websocket) websocket.close();
+                    window.location.reload(); // بنعمل ريفرش للصفحة عشان نرجعه للرئيسية وينظف الداتا
+                }
+                return;
+            }
+
+            const messageElement = document.createElement('p');
+            messageElement.style.padding = "8px";
+            messageElement.style.marginBottom = "5px";
+            messageElement.style.borderRadius = "8px";
+            messageElement.style.fontWeight = "bold";
+
+            if (data.type === "chat") {
+                // شلنا الاسم من الرسالة
+                messageElement.innerText = data.message;
+
+                if (data.sender === playerName) {
+                    messageElement.style.backgroundColor = "#e8f5e9";
+                    messageElement.style.color = "#2e7d32";
+                    myChatBox.appendChild(messageElement);
+                    myChatBox.scrollTop = myChatBox.scrollHeight;
+                } else {
+                    messageElement.style.backgroundColor = "#ffe4e1";
+                    messageElement.style.color = "#d81b60";
+                    opponentChatBox.appendChild(messageElement);
+                    opponentChatBox.scrollTop = opponentChatBox.scrollHeight;
+                }
+            }
+            else if (data.type === "action") {
+                // لو الخصم استخدم كارت أحمر أو أخضر نطلعله إشعار منبثق في وشه بدل الشات
+                if (data.sender !== playerName && (data.action === "red_card" || data.action === "green_card")) {
+                    showCardAlert(data.action);
+                    return;
+                }
+
+                let actionText = "";
+                if (data.action === "yes") actionText = "✅ جاوب: أيوة";
+                else if (data.action === "no") actionText = "❌ جاوب: لأ";
+                else if (data.action === "hint") actionText = "💡 طلب تلميح";
+                else if (data.action === "correct_answer") actionText = "🏆 أعلن الإجابة الصحيحة!";
+                else if (data.action === "green_card") actionText = "🟩 استخدم الكارت الأخضر!";
+                else if (data.action === "red_card") actionText = "🟥 استخدم الكارت الأحمر!";
+
+                // شلنا الاسم من الأكشن
+                messageElement.innerText = actionText;
+
+                if (data.sender === playerName) {
+                    messageElement.style.backgroundColor = "#e0f7fa";
+                    messageElement.style.color = "#006064";
+                    myChatBox.appendChild(messageElement);
+                    myChatBox.scrollTop = myChatBox.scrollHeight;
+                } else {
+                    messageElement.style.backgroundColor = "#fff3e0";
+                    messageElement.style.color = "#e65100";
+                    opponentChatBox.appendChild(messageElement);
+                    opponentChatBox.scrollTop = opponentChatBox.scrollHeight;
+                }
+            }
+            // لو حد كتب كود غرفة غلط
+            if (data.type === "error") {
+                alert("❌ " + data.message);
+                if (websocket) websocket.close();
+                showPage('home-screen');
+                return;
+            }
+
+            // لو الجولة الأخيرة خلصت (نهاية المباراة)
+            // لو الجولة الأخيرة خلصت (نهاية المباراة)
+            if (data.type === "game_over") {
+                console.log("🏆 المباراة انتهت!");
+
+                // 1. تحديث السكور الأخير والاحتفال
+                if (data.winner === playerName) {
+                    document.getElementById('my-score').innerText = 'أنا: ' + data.winner_score;
+                    confetti({ particleCount: 200, spread: 90, origin: { y: 0.6 } });
+                } else {
+                    document.getElementById('opponent-score').innerText = 'الخصم: ' + data.winner_score;
+                    document.body.classList.add('shake-effect');
+                    setTimeout(() => document.body.classList.remove('shake-effect'), 500);
+                }
+
+                // 2. نستنى 3 ثواني الناس تفرح أو تزعل، وبعدين ننقل لشاشة النتيجة
+                setTimeout(() => {
+                    showPage('result-screen');
+
+                    // تظبط بيانات شاشة النتيجة
+                    if (data.winner === playerName) {
+                        document.getElementById('winner-title').innerText = "مبروك يا بطل! 🏆";
+                        document.getElementById('winner-title').style.color = "#4CAF50";
+                        document.getElementById('winner-title').style.textShadow = "0 0 15px rgba(76, 175, 80, 0.4)";
+                        document.getElementById('final-score').innerText = `أنا ${data.winner_score} - الخصم ${data.loser_score}`;
+                    } else {
+                        document.getElementById('winner-title').innerText = "حظ أوفر المرة الجاية 😢";
+                        document.getElementById('winner-title').style.color = "#f44336";
+                        document.getElementById('winner-title').style.textShadow = "0 0 15px rgba(244, 67, 54, 0.4)";
+                        document.getElementById('final-score').innerText = `أنا ${data.loser_score} - الخصم ${data.winner_score}`;
+                    }
+
+                    // التعديل السحري: بنستخرج كلمة اللاعب نفسه من القاموس اللي السيرفر بعته
+                    const myWord = data.final_words[playerName];
+                    document.getElementById('correct-word').innerText = myWord;
+
+                }, 3000); // 3000 ملي ثانية = 3 ثواني
+
+                return;
+            }
+        }
+
+        let cardAlertTimeout;
+        function showCardAlert(cardType) {
+            const popup = document.getElementById('card-alert-popup');
+            const icon = document.getElementById('card-alert-icon');
+            const text = document.getElementById('card-alert-text');
+
+            popup.classList.remove('card-alert-red', 'card-alert-green');
+
+            if (cardType === "red_card") {
+                popup.classList.add('card-alert-red');
+                icon.innerText = "local_fire_department";
+                text.innerText = "⚠️ خصمك فعّل الكارت الأحمر!\nهيسألك 3 أسئلة ورا بعض";
+            } else if (cardType === "green_card") {
+                popup.classList.add('card-alert-green');
+                icon.innerText = "lightbulb";
+                text.innerText = "💡 خصمك فعّل الكارت الأخضر!\nلازم تبعتله تلميح دلوقتي";
+            }
+
+            popup.style.display = 'flex';
+            clearTimeout(cardAlertTimeout);
+            cardAlertTimeout = setTimeout(() => {
+                popup.style.display = 'none';
+            }, 2500);
+        }
+
+        // دوال فتح وقفل الشاشات المنبثقة
+        function toggleHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function toggleCardsModal() {
+            const modal = document.getElementById('cards-modal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // فتح وقفل شاشة الإعدادات
+        function toggleSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+
+            // جلب كود الغرفة وعرضه
+            const roomInputCreate = document.querySelector('.page_2 input[name="room_name"]').value;
+            const roomInputJoin = document.querySelector('.page_3 input[name="room_code"]').value;
+            const currentRoom = roomInputCreate || roomInputJoin;
+
+            document.getElementById('room-code-display').innerText = currentRoom || "---";
+        }
+
+        // نسخ كود الغرفة
+        function copyRoomCode() {
+            const code = document.getElementById('room-code-display').innerText;
+            if (code !== "---") {
+                navigator.clipboard.writeText(code);
+                alert("✅ تم نسخ كود الغرفة: " + code);
+            }
+        }
+
+        // الانسحاب من المباراة
+        function withdrawGame() {
+            if (confirm("متأكد إنك عايز تنسحب وتخسر الماتش؟")) {
+                if (websocket) websocket.close();
+                window.location.reload();
+            }
+        }
+
+        // ================= برمجة المايك وتسجيل الصوت =================
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+
+        async function toggleRecording() {
+            const micIcon = document.getElementById('mic-icon');
+
+            if (!isRecording) {
+                try {
+                    // السطر ده هو اللي بيطلع رسالة "هل تسمح باستخدام الميكروفون؟"
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                    isRecording = true;
+                    micIcon.style.color = 'red'; // نغير لونه للأحمر عشان يبان إنه بيسجل
+                    micIcon.classList.add('pulsing'); // نديله أنيميشن النبض
+                    console.log("✅ إذن المايك شغال وجاهز للتسجيل!");
+
+                } catch (err) {
+                    alert("❌ المتصفح مقدرش يوصل للمايك، اتأكد إنك عاطي الصلاحية للموقع.");
+                    console.error(err);
+                }
+            } else {
+                isRecording = false;
+                micIcon.style.color = '#b60e3d'; // نرجعه للونه الطبيعي
+                micIcon.classList.remove('pulsing');
+                console.log("⏹️ تم إيقاف المايك (هنبرمج الإرسال الخطوة الجاية).");
+            }
+        }
+    </script>
+</body>
+
+</html>
