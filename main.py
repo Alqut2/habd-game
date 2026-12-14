@@ -45,7 +45,9 @@ ALLOWED_ICONS = {
 @app.get("/")
 def home():
     # بنقدّم صفحة اللعبة نفسها بدل ما نرجّع JSON
-    return FileResponse(os.path.join(BASE_DIR, "game.html"))
+    # no-cache: المتصفح يسأل السيرفر كل مرة بدل ما يفتح نسخة قديمة من الكاش
+    return FileResponse(os.path.join(BASE_DIR, "game.html"),
+                        headers={"Cache-Control": "no-cache, must-revalidate"})
 
 @app.get("/manifest.json")
 def web_manifest():
@@ -73,7 +75,8 @@ def voice_js():
     path = os.path.join(BASE_DIR, "voice.js")
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="voice.js not found")
-    return FileResponse(path, media_type="application/javascript")
+    return FileResponse(path, media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache, must-revalidate"})
 
 
 # ================= الرسايل الصوتية (Voice notes) =================
