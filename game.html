@@ -1309,6 +1309,9 @@
 
     <footer>صنع بواسطة عبده القط</footer>
 
+    <!-- المكالمة الصوتية (ملف لوحده، ولو مش موجود اللعبة بتشتغل عادي) -->
+    <script src="/voice.js"></script>
+
     <script>
         function showPage(pageId) {
             document.getElementById('home-screen').style.display = 'none';
@@ -1374,10 +1377,14 @@
             websocket.onopen = function () {
                 showPage('gameplay-screen');
                 setTurnState(false, "waiting");
+                // تجهيز المكالمة الصوتية (بتشتغل بس لو voice.js موجود)
+                if (window.HabdVox) HabdVox.attach(websocket);
             };
 
             websocket.onmessage = function (event) {
                 const serverData = JSON.parse(event.data);
+                // رسايل الصوت بتروح لملف الصوت، وترجع true عشان اللعبة ماتشوفهاش
+                if (window.HabdVox && HabdVox.handleServerMessage(serverData)) return;
                 displayMessage(serverData);
             };
 
