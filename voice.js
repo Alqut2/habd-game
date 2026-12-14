@@ -31,7 +31,9 @@
         playing: null,
         playingUI: null,
         busy: false,
-        inlineOriginal: null
+        inlineOriginal: null,
+        discard: false,
+        watcher: null
     };
 
     var MSG = {
@@ -46,7 +48,9 @@
         insecure: 'الصوت شغال على لينك https بس',
         unsupported: 'المتصفح ده مش بيسجل صوت',
         fail: 'الرسالة ماطلعتش، جرّب تاني',
-        playFail: 'دوس تاني عشان تشغّل الرسالة'
+        playFail: 'دوس تاني عشان تشغّل الرسالة',
+        locked: 'المايك مقفول دلوقتي — بيشتغل لما يبقى دورك',
+        cancelled: 'المقطع اتلغى لأن الدور اتغير'
     };
 
     var CSS = [
@@ -54,6 +58,8 @@
         '.mic-icon-btn.vox-on{display:flex !important;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#fff0f0;border:2px solid #f8dcdd;padding:0;transition:background .2s,transform .15s;}',
         '.mic-icon-btn.vox-on span{margin:0 !important;font-size:24px !important;color:#b60e3d;}',
         '.mic-icon-btn.vox-on:active{transform:scale(.95);}',
+        '.mic-icon-btn.vox-on:disabled{opacity:.5;cursor:not-allowed;box-shadow:none;}',
+        '.mic-icon-btn.vox-on:disabled span{color:#b60e3d;}',
         '.mic-icon-btn.vox-rec{background:#b60e3d !important;border-color:#b60e3d !important;}',
         '.mic-icon-btn.vox-rec span{color:#fff !important;}',
         '.mic-icon-btn.vox-rec::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(182,14,61,.45);animation:voxRing 1.2s ease-out infinite;}',
@@ -179,7 +185,36 @@
 
         V.btn = btn;
         V.icon = btn.querySelector('span');
+        watchSendButton();
         return btn;
+    }
+
+    // المايك بياخد نفس حالة زرار الإرسال بالظبط (disabled + نفس الشكل)
+    function syncMicFromSend() {
+        var send = document.getElementById('send-btn');
+        if (!V.btn || !send) return;
+
+        var off = !!send.disabled;
+        if (V.btn.disabled !== off) V.btn.disabled = off;
+
+        var op = send.style.opacity;
+        V.btn.style.opacity = op ? op : (off ? '0.5' : '1');
+        V.btn.style.cursor = off ? 'not-allowed' : 'pointer';
+        V.btn.title = off ? 'المايك بيشتغل لما يبقى دورك' : 'رسالة صوتية';
+
+        // لو الدور اتغير وهو بيسجل، بنوقف وبنلغي المقطع
+        if (off && V.recording) {
+            V.discard = true;
+            stopRecording();
+        }
+    }
+
+    function watchSendButton() {
+        var send = document.getElementById('send-btn');
+        if (!send || V.watcher) return;
+        V.watcher = new MutationObserver(function () { syncMicFromSend(); });
+        V.watcher.observe(send, { attributes: true, attributeFilter: ['disabled', 'style'] });
+        syncMicFromSend();
     }
 
     function paint() {
@@ -203,6 +238,7 @@
         if (!supported()) { say(MSG.unsupported, 'warn', 5000); return; }
         if (!secure()) { say(MSG.insecure, 'warn', 5000); return; }
         if (!V.roomId) { say(MSG.noRoom, 'warn', 4000); return; }
+        if (V.btn && V.btn.disabled) { say(MSG.locked, 'warn', 3500); return; }
         if (V.busy || V.recording) return;
 
         setInline(MSG.starting);
@@ -262,6 +298,13 @@
         releaseStream();
         var blob = new Blob(V.chunks, { type: (V.recorder && V.recorder.mimeType) || 'audio/webm' });
         V.chunks = [];
+
+        if (V.discard) {              // الدور اتغير في نص التسجيل
+            V.discard = false;
+            restoreInline();
+            say(MSG.cancelled, 'warn', 3500);
+            return;
+        }
         if (!blob.size) { restoreInline(); say(MSG.fail, 'warn', 4000); return; }
         if (blob.size > MAX_UPLOAD_BYTES) { restoreInline(); say('الرسالة طويلة أوي', 'warn', 4000); return; }
 
@@ -470,6 +513,8 @@
             recording: V.recording,
             busy: V.busy,
             clipsRendered: Object.keys(V.seen).length,
+            sendDisabled: (function () { var s = document.getElementById('send-btn'); return s ? !!s.disabled : null; })(),
+            micDisabled: btn ? !!btn.disabled : null,
             micButton: btn ? { display: getComputedStyle(btn).display, visible: btn.offsetParent !== null, rect: btn.getBoundingClientRect().toJSON(), nextToSend: (function () {
                 var s = document.querySelector('.bottom-input-bar .send-icon-btn');
                 if (!s) return null;
