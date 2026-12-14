@@ -344,8 +344,8 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
                 if "used_cards" not in room_state:
                     room_state["used_cards"] = {p: {"red_card": False, "green_card": False, "hints_count": 0} for p in room_state["players"]}
 
-                # 1. لو اتبعتت رسالة شات
-                if msg_type == "chat":
+                # 1. لو اتبعتت رسالة شات (أو سؤال بصوت — نفس المسار بالظبط)
+                if msg_type in ("chat", "voice_question"):
                     # هل اللاعب ده مجبر يكتب تلميح بسبب كارت الخصم؟
                     if room_state.get("turn_phase") == "give_hint":
                         room_state["green_card_active"] = False
