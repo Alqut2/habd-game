@@ -1,6 +1,10 @@
 import json
 import os
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+import time
+import uuid
+from urllib.parse import quote
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, UploadFile, File, Form
 from typing import List, Dict
 
 # تهيئة تطبيق FastAPI
@@ -60,6 +64,131 @@ def favicon():
 @app.get("/health")
 def health():
     return {"status": "Habd X Habd Server is Running!"}
+
+
+# ================= المكالمة الصوتية (Voice) =================
+# صفحة الصوت (لو مش موجودة، اللعبة بتشتغل عادي من غير مايك)
+@app.get("/voice.js")
+def voice_js():
+    path = os.path.join(BASE_DIR, "voice.js")
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="voice.js not found")
+    return FileResponse(path, media_type="application/javascript")
+
+
+# ================= الرسايل الصوتية (Voice notes) =================
+# بنسجل من المايك، بنرفع المقطع، السيرفر بيحفظه في الروم،
+# والطرف التاني بيشغله وقت ما يحب. مش بث مباشر.
+VOICE_DIR = os.environ.get("VOICE_DIR", os.path.join(BASE_DIR, "voice_notes"))
+MAX_CLIP_BYTES = 3 * 1024 * 1024      # أقصى حجم للمقطع: 3 ميجا
+MAX_CLIPS_PER_ROOM = 40               # بعد كده بنمسح الأقدم
+
+# مقاطع كل روم: {room_id: [clip, ...]}
+voice_clips: Dict[str, List[Dict]] = {}
+
+
+def _safe_room(room_id: str) -> str:
+    keep = "".join(ch for ch in room_id if ch.isalnum() or ch in "-_")
+    return (keep or "room")[:48]
+
+
+def _room_dir(room_id: str) -> str:
+    return os.path.join(VOICE_DIR, _safe_room(room_id))
+
+
+def _public_clip(clip: Dict) -> Dict:
+    # بنشيل اسم الملف الداخلي من اللي بيطلع للناس
+    return {k: v for k, v in clip.items() if k != "file"}
+
+
+def purge_room_voice(room_id: str) -> None:
+    # بنمسح مقاطع الروم لما الروم تقفل
+    voice_clips.pop(room_id, None)
+    folder = _room_dir(room_id)
+    if os.path.isdir(folder):
+        for name in os.listdir(folder):
+            try:
+                os.remove(os.path.join(folder, name))
+            except OSError:
+                pass
+        try:
+            os.rmdir(folder)
+        except OSError:
+            pass
+
+
+# رفع مقطع صوتي للروم (بيشتغل من اللعبة ومن أي عميل تاني بـ curl)
+@app.post("/rooms/{room_id}/voice")
+async def post_voice(
+    room_id: str,
+    file: UploadFile = File(...),
+    sender: str = Form("لاعب"),
+    duration_ms: int = Form(0),
+):
+    if room_id not in manager.rooms_state:
+        raise HTTPException(status_code=404, detail="مفيش غرفة بالكود ده")
+
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="الملف فاضي")
+    if len(data) > MAX_CLIP_BYTES:
+        raise HTTPException(status_code=413, detail="المقطع كبير أوي")
+
+    mime = (file.content_type or "audio/webm").split(";")[0].strip()
+    ext = ".m4a" if "mp4" in mime else (".ogg" if "ogg" in mime else ".webm")
+
+    clips = voice_clips.setdefault(room_id, [])
+    if len(clips) >= MAX_CLIPS_PER_ROOM:
+        oldest = clips.pop(0)
+        try:
+            os.remove(os.path.join(_room_dir(room_id), oldest["file"]))
+        except OSError:
+            pass
+
+    clip_id = uuid.uuid4().hex[:12]
+    folder = _room_dir(room_id)
+    os.makedirs(folder, exist_ok=True)
+    filename = clip_id + ext
+    with open(os.path.join(folder, filename), "wb") as fh:
+        fh.write(data)
+
+    clip = {
+        "id": clip_id,
+        "sender": sender,
+        "created_at": int(time.time() * 1000),
+        "duration_ms": max(0, int(duration_ms or 0)),
+        "size": len(data),
+        "mime": mime,
+        "url": "/rooms/%s/voice/%s" % (quote(room_id, safe=""), clip_id),
+        "file": filename,
+    }
+    clips.append(clip)
+
+    # إشعار فوري للطرفين — حتى لو المقطع اترفع من برّه اللعبة
+    await manager.broadcast_to_room(
+        json.dumps({"type": "voice_note", "clip": _public_clip(clip)}), room_id
+    )
+    return JSONResponse(_public_clip(clip), status_code=201)
+
+
+# لستة مقاطع الروم (اللي بيقراها أي عميل)
+@app.get("/rooms/{room_id}/voice")
+def list_voice(room_id: str):
+    return JSONResponse({"clips": [_public_clip(c) for c in voice_clips.get(room_id, [])]})
+
+
+# المقطع نفسه (الرابط اللي بيتشغل)
+@app.get("/rooms/{room_id}/voice/{clip_id}")
+def get_voice(room_id: str, clip_id: str):
+    for clip in voice_clips.get(room_id, []):
+        if clip["id"] == clip_id:
+            path = os.path.join(_room_dir(room_id), clip["file"])
+            if os.path.exists(path):
+                return FileResponse(path, media_type=clip["mime"])
+            break
+    raise HTTPException(status_code=404, detail="المقطع مش موجود")
+
+
 import random
 
 # قاعدة بيانات الكلمات السرية مقسمة لتصنيفات (كل تصنيف 50 كلمة)
@@ -119,6 +248,7 @@ class ConnectionManager:
                 del self.active_connections[room_id]
                 if room_id in self.rooms_state:
                     del self.rooms_state[room_id]
+                purge_room_voice(room_id)
 
     async def broadcast_to_room(self, message: str, room_id: str):
         if room_id in self.active_connections:
@@ -198,8 +328,15 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
             
             await manager.broadcast_to_room(json.dumps(parsed_data), room_id)
 
-            # ------------------- ذكاء السيرفر (Game Logic & Cards) -------------------
             msg_type = parsed_data.get("type")
+
+            # ------------------- المكالمة الصوتية (Voice) -------------------
+            # ترشيحات الصوت وحالة المايك بنعديها للطرف التاني زي ما هي،
+            # ومنلمسهاش في منطق اللعبة خالص عشان اللعب مايتغيرش.
+            if msg_type in ("voice_signal", "voice_state"):
+                continue
+
+            # ------------------- ذكاء السيرفر (Game Logic & Cards) -------------------
             room_state = manager.rooms_state.get(room_id)
 
             if room_state:
@@ -207,8 +344,8 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
                 if "used_cards" not in room_state:
                     room_state["used_cards"] = {p: {"red_card": False, "green_card": False, "hints_count": 0} for p in room_state["players"]}
 
-                # 1. لو اتبعتت رسالة شات
-                if msg_type == "chat":
+                # 1. لو اتبعتت رسالة شات (أو سؤال بصوت — نفس المسار بالظبط)
+                if msg_type in ("chat", "voice_question"):
                     # هل اللاعب ده مجبر يكتب تلميح بسبب كارت الخصم؟
                     if room_state.get("turn_phase") == "give_hint":
                         room_state["green_card_active"] = False
