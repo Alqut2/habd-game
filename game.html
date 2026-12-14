@@ -541,7 +541,7 @@
             border: none;
             color: #b60e3d;
             cursor: pointer;
-            display: none;
+            display: flex;
             align-items: center;
             justify-content: center;
             padding: 5px;
@@ -1310,7 +1310,7 @@
     <footer>صنع بواسطة عبده القط</footer>
 
     <!-- المكالمة الصوتية (ملف لوحده، ولو مش موجود اللعبة بتشتغل عادي) -->
-    <script src="/voice.js"></script>
+    <script src="/voice.js?v=2"></script>
 
     <script>
         function showPage(pageId) {
@@ -1866,34 +1866,15 @@
             }
         }
 
-        // ================= برمجة المايك وتسجيل الصوت =================
-        let mediaRecorder;
-        let audioChunks = [];
-        let isRecording = false;
-
-        async function toggleRecording() {
-            const micIcon = document.getElementById('mic-icon');
-
-            if (!isRecording) {
-                try {
-                    // السطر ده هو اللي بيطلع رسالة "هل تسمح باستخدام الميكروفون؟"
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
-                    isRecording = true;
-                    micIcon.style.color = 'red'; // نغير لونه للأحمر عشان يبان إنه بيسجل
-                    micIcon.classList.add('pulsing'); // نديله أنيميشن النبض
-                    console.log("✅ إذن المايك شغال وجاهز للتسجيل!");
-
-                } catch (err) {
-                    alert("❌ المتصفح مقدرش يوصل للمايك، اتأكد إنك عاطي الصلاحية للموقع.");
-                    console.error(err);
-                }
-            } else {
-                isRecording = false;
-                micIcon.style.color = '#b60e3d'; // نرجعه للونه الطبيعي
-                micIcon.classList.remove('pulsing');
-                console.log("⏹️ تم إيقاف المايك (هنبرمج الإرسال الخطوة الجاية).");
+        // ================= المايك =================
+        // التسجيل نفسه في voice.js. الدالة دي بتنده عليه، ولو الملف مش موجود
+        // أو المتصفح مش بيدعم، بتقول للمستخدم بدل ما الزرار يبقى من غير فايدة.
+        function toggleRecording() {
+            if (window.HabdVox && typeof HabdVox.toggle === 'function') {
+                HabdVox.toggle();
+                return;
             }
+            alert("المايك مش جاهز على المتصفح ده. اعمل تحديث للصفحة وجرّب تاني.");
         }
     </script>
 </body>
