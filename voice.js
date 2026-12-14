@@ -313,6 +313,7 @@
         try {
             var clip = await upload(blob, duration);
             renderClip(clip);
+            sendAsQuestion(clip);          // نفس اللي بيحصل لما يتبعت سؤال نص
             setInline(MSG.sent);
             setTimeout(function () { if (!V.recording && !V.busy) restoreInline(); }, 1800);
         } catch (e) {
@@ -320,6 +321,19 @@
             say(MSG.fail, 'warn', 4500);
         }
         V.busy = false;
+    }
+
+    // بنبعت للسيرفر نفس مسار الرسالة النصية بالظبط، بس من غير نص
+    // (السيرفر بيعاملها زي "chat" وبيقلب الدور ويفتح زراير الإجابة للخصم)
+    function sendAsQuestion(clip) {
+        if (!V.ws || V.ws.readyState !== 1) return;
+        try {
+            V.ws.send(JSON.stringify({
+                type: 'voice_question',
+                clip_id: clip && clip.id,
+                message: '🎤 رسالة صوتية'
+            }));
+        } catch (e) { }
     }
 
     async function upload(blob, durationMs) {
@@ -485,6 +499,12 @@
 
         if (data.type === 'voice_note') {
             renderClip(data.clip);
+            return true;
+        }
+
+        // رسالة السؤال الصوتي نفسها مش محتاجة تتعرض كنص، المقطع ظاهر مكانها
+        if (data.type === 'voice_question') {
+            if (data.clip_id && !V.seen[data.clip_id]) loadClips();
             return true;
         }
 
