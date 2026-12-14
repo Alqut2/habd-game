@@ -91,6 +91,15 @@
         '.vox-toast.ok{background:#eaf7ee;border-color:#c8e6c9;color:#1e8e5a;}'
     ].join('\n');
 
+    // ===== أول حاجة بتحصل في الملف: الزرار يظهر وياخد شكله =====
+    // قبل أي فحص للمتصفح وقبل أي اتصال بالسيرفر، عشان أي خطأ بعد كده
+    // مايسيبش الزرار مخفي.
+    try {
+        ensureStyles();
+        var earlyBtn = document.querySelector('.mic-icon-btn');
+        if (earlyBtn) earlyBtn.classList.add('vox-on');
+    } catch (e) { /* ولا حاجة: الصفحة واللعبة شغالين عادي */ }
+
     function supported() {
         return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     }
@@ -159,7 +168,9 @@
     // بياخد زرار المايك بتاع اللعبة نفسه، بيظهره، وبيحطه جنب زرار الإرسال
     function ensureMicButton() {
         if (V.btn) return V.btn;
-        var bar = document.querySelector('.bottom-input-bar');
+        var bar = document.querySelector('.bottom-input-bar') ||
+                  document.querySelector('#gameplay-screen .bottom-input-bar') ||
+                  document.querySelector('#gameplay-screen');
         if (!bar) return null;
 
         var btn = bar.querySelector('.mic-icon-btn');
@@ -480,6 +491,7 @@
 
     // ---------------------------- التوصيل باللعبة ----------------------------
     function attach(ws) {
+      try {
         V.ws = ws;
         var url = ws.url || '';
         var m = url.match(/\/ws\/([^\/]+)\/([^\/?]+)/);
@@ -492,6 +504,7 @@
         ensureMicButton();
         paint();
         loadClips();
+      } catch (e) { /* اللعبة تكمل عادي */ }
     }
 
     function handleServerMessage(data) {
@@ -554,6 +567,23 @@
                 return { h: Math.round(r.height), w: Math.round(r.width) };
             })()
         };
+    }
+
+    // بنجهّز الزرار أول ما الصفحة تحمّل (قبل أي اتصال)، عشان يظهر حتى لو
+    // حصلت مشكلة بعد كده أو المتصفح مش بيدعم التسجيل.
+    function boot() {
+        try {
+            ensureStyles();
+            ensureToast();
+            ensureMicButton();
+            paint();
+        } catch (e) { /* مش هنوقف اللعبة بسبب الزرار */ }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
     }
 
     window.HabdVox = {
