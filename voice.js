@@ -1,53 +1,89 @@
 /* ================= هبد X هبد — الرسايل الصوتية =================
-   ملف مستقل عن اللعبة. الصفحة بتنادي ٣ حاجات بس:
+   بيستخدم زرار المايك اللي في اللعبة أصلاً (.mic-icon-btn) وبينزّله
+   جنب زرار الإرسال. مفيش أي شريط جديد فوق الشاشة.
+   الصفحة بتنادي ٣ حاجات بس:
      HabdVox.attach(websocket)            جوه onopen
-     HabdVox.handleServerMessage(data)    أول ما توصل رسالة من السيرفر (بترجع true لو الرسالة بتاعت الصوت)
-     HabdVox.toggle()                     زرار المايك
-   ولو الملف مش موجود، اللعبة بتشتغل عادي جدًا من غيره.
-
-   الطريقة: بنسجل من المايك، وبنرفع المقطع للسيرفر، والسيرفر بيحفظه في الروم
-   وبيبعت إشعار للطرفين. اللي عنده مقطع بيشغله وقت ما يحب (مش بث مباشر).
+     HabdVox.handleServerMessage(data)    بترجع true لو الرسالة بتاعت الصوت
+     HabdVox.toggle()                     (الزرار بينده لوحده)
+   ولو الملف مش موجود، اللعبة بتشتغل عادي جداً من غيره.
    ============================================================= */
 (function () {
     'use strict';
 
-    var MAX_RECORD_MS = 60000;      // أقصى طول للمقطع الواحد: دقيقة
+    var MAX_RECORD_MS = 60000;          // أقصى طول للمقطع: دقيقة
     var MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 
     var V = {
         ws: null,
         roomId: null,
         playerName: null,
+        btn: null,
+        icon: null,
+        toast: null,
+        toastTimer: null,
         recorder: null,
         stream: null,
         chunks: [],
         recording: false,
         startedAt: 0,
         timer: null,
-        clips: [],
         seen: {},
         playing: null,
-        playingEl: null,
-        bar: null,
-        btn: null,
-        icon: null,
-        statusEl: null,
-        lastError: '',
-        busy: false
+        playingUI: null,
+        busy: false,
+        inlineOriginal: null
     };
 
     var MSG = {
-        off: 'اضغط المايك تسجل رسالة صوتية',
+        tap: 'اضغط المايك تسجل رسالة صوتية',
         starting: 'بنجهز المايك...',
         rec: 'بنسجل',
         uploading: 'بنرفع الرسالة...',
+        sent: 'اتبعتت ✓',
         noRoom: 'استنى لحد ما تدخل الروم',
         denied: 'المتصفح رفض المايك. دوس على علامة القفل جنب اللينك وفعّل المايك، وبعدين دوس الزرار تاني',
         noMic: 'مفيش مايك على الجهاز ده',
         insecure: 'الصوت شغال على لينك https بس',
         unsupported: 'المتصفح ده مش بيسجل صوت',
-        fail: 'الرسالة ماطلعتش، جرّب تاني'
+        fail: 'الرسالة ماطلعتش، جرّب تاني',
+        playFail: 'دوس تاني عشان تشغّل الرسالة'
     };
+
+    var CSS = [
+        /* الزرار: هو نفسه اللي في اللعبة، بس ظاهر ومتظبط */
+        '.mic-icon-btn.vox-on{display:flex !important;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#fff0f0;border:2px solid #f8dcdd;padding:0;transition:background .2s,transform .15s;}',
+        '.mic-icon-btn.vox-on span{margin:0 !important;font-size:24px !important;color:#b60e3d;}',
+        '.mic-icon-btn.vox-on:active{transform:scale(.95);}',
+        '.mic-icon-btn.vox-rec{background:#b60e3d !important;border-color:#b60e3d !important;}',
+        '.mic-icon-btn.vox-rec span{color:#fff !important;}',
+        '.mic-icon-btn.vox-rec::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(182,14,61,.45);animation:voxRing 1.2s ease-out infinite;}',
+        '.mic-icon-btn{position:relative;}',
+        '@keyframes voxRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}',
+
+        /* رسالة صوتية في الشات */
+        '.vox-clip{display:flex;align-items:center;gap:10px;padding:7px 13px 7px 9px;border-radius:16px;margin-bottom:6px;width:fit-content;max-width:100%;min-width:178px;box-sizing:border-box;font-family:"Cairo",sans-serif;box-shadow:0 2px 6px rgba(182,14,61,.10);}',
+        '.vox-clip.mine{background:#e8f5e9;color:#2e7d32;margin-right:auto;margin-left:0;}',
+        '.vox-clip.theirs{background:#ffe4e1;color:#d81b60;}',
+        '.vox-play{width:32px;height:32px;min-width:32px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12);transition:transform .15s;}',
+        '.vox-play:active{transform:scale(.93);}',
+        '.vox-clip.mine .vox-play{background:#2e7d32;}',
+        '.vox-clip.theirs .vox-play{background:#d81b60;}',
+        '.vox-play span{font-size:20px !important;font-variation-settings:"FILL" 1;line-height:1;}',
+        '.vox-body{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-width:0;}',
+        '.vox-wave{display:flex;align-items:center;gap:2px;height:18px;}',
+        '.vox-wave i{display:block;width:3px;border-radius:2px;background:currentColor;opacity:.32;transition:opacity .15s;}',
+        '.vox-wave i.on{opacity:.95;}',
+        '.vox-meta{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;line-height:1;}',
+        '.vox-len{letter-spacing:.4px;}',
+        '.vox-who{opacity:.65;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+        '.vox-dot{opacity:.4;}',
+
+        /* التنبيه القصير (مش بياخد مساحة في الصفحة) */
+        '.vox-toast{position:fixed;left:50%;bottom:200px;transform:translateX(-50%);background:#fff0f0;border:2px solid #f8dcdd;color:#b60e3d;font-family:"Cairo",sans-serif;font-weight:700;font-size:12.5px;padding:8px 16px;border-radius:50px;box-shadow:0 8px 22px rgba(182,14,61,.20);z-index:9999;max-width:84vw;text-align:center;display:none;line-height:1.5;}',
+        '.vox-toast.show{display:block;}',
+        '.vox-toast.warn{background:#fdecea;border-color:#f6c9c4;color:#b3261e;}',
+        '.vox-toast.ok{background:#eaf7ee;border-color:#c8e6c9;color:#1e8e5a;}'
+    ].join('\n');
 
     function supported() {
         return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -68,81 +104,93 @@
     }
 
     // ---------------------------- الشكل ----------------------------
-    function ensureUI() {
-        if (V.bar) return;
-        var screen = document.getElementById('gameplay-screen');
-        if (!screen) return;
+    function ensureStyles() {
+        if (document.getElementById('vox-style')) return;
+        var s = document.createElement('style');
+        s.id = 'vox-style';
+        s.textContent = CSS;
+        document.head.appendChild(s);
+    }
 
-        var bar = document.createElement('div');
-        bar.id = 'voice-bar';
-        bar.dir = 'rtl';
-        bar.style.cssText = [
-            'display:flex', 'align-items:center', 'gap:10px',
-            'background:#fff0f0', 'border:2px solid #f8dcdd', 'border-radius:50px',
-            'padding:6px 10px', 'margin:8px 0'
-        ].join(';');
+    function ensureToast() {
+        if (V.toast) return V.toast;
+        var t = document.createElement('div');
+        t.className = 'vox-toast';
+        t.dir = 'rtl';
+        document.body.appendChild(t);
+        V.toast = t;
+        return t;
+    }
 
-        var btn = document.createElement('button');
-        btn.id = 'voice-btn';
-        btn.type = 'button';
+    // حالة التسجيل بتظهر في نفس مكان الكتابة، من غير أي شريط زيادة
+    function setInline(text) {
+        var inp = document.getElementById('chat-input');
+        if (!inp) return;
+        if (V.inlineOriginal === null) V.inlineOriginal = inp.getAttribute('placeholder') || '';
+        inp.setAttribute('placeholder', text);
+    }
+
+    function restoreInline() {
+        var inp = document.getElementById('chat-input');
+        if (!inp || V.inlineOriginal === null) return;
+        inp.setAttribute('placeholder', V.inlineOriginal);
+        V.inlineOriginal = null;
+    }
+
+    function say(text, tone, keepMs) {
+        var t = ensureToast();
+        t.textContent = text;
+        t.className = 'vox-toast show' + (tone ? ' ' + tone : '');
+        if (V.toastTimer) clearTimeout(V.toastTimer);
+        if (keepMs !== 0) V.toastTimer = setTimeout(function () { t.className = 'vox-toast'; }, keepMs || 2600);
+    }
+
+    function hideToast() {
+        if (V.toast) V.toast.className = 'vox-toast';
+        if (V.toastTimer) { clearTimeout(V.toastTimer); V.toastTimer = null; }
+    }
+
+    // بياخد زرار المايك بتاع اللعبة نفسه، بيظهره، وبيحطه جنب زرار الإرسال
+    function ensureMicButton() {
+        if (V.btn) return V.btn;
+        var bar = document.querySelector('.bottom-input-bar');
+        if (!bar) return null;
+
+        var btn = bar.querySelector('.mic-icon-btn');
+        var send = bar.querySelector('.send-icon-btn');
+
+        if (!btn) {   // لو الكود القديم مش فيه الزرار، نعمله بنفس الكلاس
+            btn = document.createElement('button');
+            btn.className = 'mic-icon-btn';
+            btn.innerHTML = '<span class="material-symbols-outlined">mic</span>';
+        }
+
+        btn.classList.add('vox-on');
+        btn.setAttribute('aria-label', 'رسالة صوتية');
         btn.title = 'رسالة صوتية';
-        btn.style.cssText = [
-            'background:transparent', 'border:none', 'padding:0', 'margin:0',
-            'width:38px', 'height:38px', 'border-radius:50%', 'flex:0 0 auto',
-            'display:flex', 'align-items:center', 'justify-content:center',
-            'cursor:pointer', 'color:#b60e3d'
-        ].join(';');
         btn.onclick = function (e) {
             if (e && e.preventDefault) e.preventDefault();
             toggle();
         };
 
-        var icon = document.createElement('span');
-        icon.id = 'voice-icon';
-        icon.className = 'material-symbols-outlined';
-        icon.textContent = 'mic';
-        icon.style.cssText = 'font-size:26px;font-variation-settings:"FILL" 1;';
-        btn.appendChild(icon);
+        // نجيب الزرار جنب زرار الإرسال (في RTL: بعد الانبوت وقبل الإرسال)
+        if (send && send.parentNode === bar) bar.insertBefore(btn, send);
+        else if (btn.parentNode !== bar) bar.appendChild(btn);
 
-        var status = document.createElement('div');
-        status.id = 'voice-status';
-        status.style.cssText = [
-            'font-family:Cairo,sans-serif', 'font-size:12px', 'font-weight:700',
-            'color:#b60e3d', 'line-height:1.4', 'flex:1 1 auto'
-        ].join(';');
-        status.textContent = MSG.off;
-
-        bar.appendChild(btn);
-        bar.appendChild(status);
-
-        var scoreBar = screen.querySelector('.game-score-bar');
-        if (scoreBar && scoreBar.parentNode) {
-            scoreBar.parentNode.insertBefore(bar, scoreBar.nextSibling);
-        } else {
-            screen.insertBefore(bar, screen.firstChild);
-        }
-
-        V.bar = bar; V.btn = btn; V.icon = icon; V.statusEl = status;
-    }
-
-    function setStatus(text, tone) {
-        if (!V.statusEl) return;
-        V.statusEl.textContent = text;
-        V.statusEl.style.color = (tone === 'warn') ? '#c0392b' : (tone === 'ok' ? '#1e8e5a' : '#b60e3d');
+        V.btn = btn;
+        V.icon = btn.querySelector('span');
+        return btn;
     }
 
     function paint() {
-        if (!V.icon) return;
+        if (!V.btn) return;
         if (V.recording) {
-            V.icon.textContent = 'stop_circle';
-            V.icon.style.color = '#e11d48';
-            V.btn.style.background = 'rgba(225,29,72,0.14)';
+            V.btn.classList.add('vox-rec');
+            if (V.icon) V.icon.textContent = 'stop_circle';
         } else {
-            V.icon.textContent = 'mic';
-            V.icon.style.color = '#b60e3d';
-            V.btn.style.background = 'transparent';
+            V.btn.classList.remove('vox-rec');
+            if (V.icon) V.icon.textContent = 'mic';
         }
-        if (V.lastError) setStatus(V.lastError, 'warn');
     }
 
     // ---------------------------- التسجيل ----------------------------
@@ -152,24 +200,23 @@
     }
 
     async function startRecording() {
-        if (!supported()) { V.lastError = MSG.unsupported; paint(); return; }
-        if (!secure()) { V.lastError = MSG.insecure; paint(); return; }
-        if (!V.roomId) { V.lastError = MSG.noRoom; paint(); return; }
-        if (V.busy) return;
+        if (!supported()) { say(MSG.unsupported, 'warn', 5000); return; }
+        if (!secure()) { say(MSG.insecure, 'warn', 5000); return; }
+        if (!V.roomId) { say(MSG.noRoom, 'warn', 4000); return; }
+        if (V.busy || V.recording) return;
 
-        V.lastError = '';
-        setStatus(MSG.starting);
+        setInline(MSG.starting);
         try {
             V.stream = await navigator.mediaDevices.getUserMedia({
                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
                 video: false
             });
         } catch (err) {
+            restoreInline();
             var name = (err && err.name) || '';
-            if (name === 'NotAllowedError' || name === 'SecurityError') V.lastError = MSG.denied;
-            else if (name === 'NotFoundError' || name === 'OverconstrainedError') V.lastError = MSG.noMic;
-            else V.lastError = MSG.fail;
-            paint();
+            if (name === 'NotAllowedError' || name === 'SecurityError') say(MSG.denied, 'warn', 7000);
+            else if (name === 'NotFoundError' || name === 'OverconstrainedError') say(MSG.noMic, 'warn', 5000);
+            else say(MSG.fail, 'warn', 4000);
             return;
         }
 
@@ -183,15 +230,15 @@
         V.recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) V.chunks.push(ev.data); };
         V.recorder.onstop = function () { finishRecording(); };
         V.recorder.start();
+
         V.recording = true;
         V.startedAt = Date.now();
-        V.lastError = '';
         V.timer = setInterval(function () {
             var el = Date.now() - V.startedAt;
-            setStatus(MSG.rec + ' ' + fmt(el) + ' — اضغط تاني عشان تبعتها');
+            setInline(MSG.rec + ' ' + fmt(el) + ' — دوس المايك تبعتها');
             if (el >= MAX_RECORD_MS) stopRecording();
         }, 300);
-        setStatus(MSG.rec + ' 0:00 — اضغط تاني عشان تبعتها');
+        setInline(MSG.rec + ' 0:00 — دوس المايك تبعتها');
         paint();
     }
 
@@ -215,19 +262,19 @@
         releaseStream();
         var blob = new Blob(V.chunks, { type: (V.recorder && V.recorder.mimeType) || 'audio/webm' });
         V.chunks = [];
-        if (!blob.size) { setStatus(MSG.fail, 'warn'); return; }
-        if (blob.size > MAX_UPLOAD_BYTES) { setStatus('الرسالة طويلة أوي', 'warn'); return; }
+        if (!blob.size) { restoreInline(); say(MSG.fail, 'warn', 4000); return; }
+        if (blob.size > MAX_UPLOAD_BYTES) { restoreInline(); say('الرسالة طويلة أوي', 'warn', 4000); return; }
 
         V.busy = true;
-        setStatus(MSG.uploading);
+        setInline(MSG.uploading);
         try {
             var clip = await upload(blob, duration);
-            setStatus('اتبعتت ✓');
-            renderClip(clip);   // بنحطها عندي على طول، والإشعار بيوصل للخصم
-            setTimeout(function () { if (!V.lastError) setStatus(MSG.off); }, 2500);
+            renderClip(clip);
+            setInline(MSG.sent);
+            setTimeout(function () { if (!V.recording && !V.busy) restoreInline(); }, 1800);
         } catch (e) {
-            V.lastError = MSG.fail;
-            paint();
+            restoreInline();
+            say(MSG.fail, 'warn', 4500);
         }
         V.busy = false;
     }
@@ -248,73 +295,120 @@
         else startRecording();
     }
 
-    // ---------------------------- عرض المقاطع ----------------------------
+    // ---------------------------- رسالة صوتية في الشات ----------------------------
     function clipUrl(clip) {
         return clip.url || ('/rooms/' + encodeURIComponent(V.roomId) + '/voice/' + clip.id);
+    }
+
+    function seed(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+        return h;
+    }
+
+    function buildWave(clip) {
+        var wave = document.createElement('div');
+        wave.className = 'vox-wave';
+        var n = 16, s = seed(clip.id || 'x');
+        for (var i = 0; i < n; i++) {
+            var bar = document.createElement('i');
+            var v = ((s >>> (i % 24)) & 0xff) / 255;
+            bar.style.height = Math.round(4 + v * 15) + 'px';
+            wave.appendChild(bar);
+        }
+        return wave;
     }
 
     function renderClip(clip) {
         if (!clip || !clip.id || V.seen[clip.id]) return;
         V.seen[clip.id] = true;
+
         var mine = (clip.sender === V.playerName);
         var box = document.getElementById(mine ? 'my-chat' : 'opponent-chat');
         if (!box) return;
 
         var row = document.createElement('div');
-        row.className = 'voice-note';
+        row.className = 'vox-clip ' + (mine ? 'mine' : 'theirs');
         row.dataset.clipId = clip.id;
-        row.style.cssText = [
-            'display:flex', 'align-items:center', 'gap:8px',
-            'background:' + (mine ? '#ffe3e8' : '#eef1ff'),
-            'border-radius:14px', 'padding:6px 10px', 'margin:6px 0',
-            'font-family:Cairo,sans-serif'
-        ].join(';');
 
         var play = document.createElement('button');
         play.type = 'button';
-        play.className = 'voice-play';
-        play.style.cssText = [
-            'border:none', 'border-radius:50%', 'width:34px', 'height:34px',
-            'background:#b60e3d', 'color:#fff', 'cursor:pointer', 'flex:0 0 auto',
-            'display:flex', 'align-items:center', 'justify-content:center'
-        ].join(';');
-        play.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">play_arrow</span>';
+        play.className = 'vox-play';
+        play.innerHTML = '<span class="material-symbols-outlined">play_arrow</span>';
 
-        var label = document.createElement('span');
-        label.className = 'voice-len';
-        label.style.cssText = 'font-size:12px;font-weight:700;color:#7a1030;';
-        label.textContent = (clip.duration_ms ? fmt(clip.duration_ms) : 'صوت') + (mine ? '' : ' — ' + (clip.sender || 'الخصم'));
+        var body = document.createElement('div');
+        body.className = 'vox-body';
+        var wave = buildWave(clip);
 
-        play.onclick = function () { playClip(clip, play, label); };
+        var meta = document.createElement('div');
+        meta.className = 'vox-meta';
+        var len = document.createElement('span');
+        len.className = 'vox-len';
+        len.textContent = clip.duration_ms ? fmt(clip.duration_ms) : 'صوت';
+        meta.appendChild(len);
+        if (!mine) {
+            var dot = document.createElement('span');
+            dot.className = 'vox-dot';
+            dot.textContent = '•';
+            var who = document.createElement('span');
+            who.className = 'vox-who';
+            who.textContent = clip.sender || 'الخصم';
+            meta.appendChild(dot);
+            meta.appendChild(who);
+        }
+
+        body.appendChild(wave);
+        body.appendChild(meta);
         row.appendChild(play);
-        row.appendChild(label);
+        row.appendChild(body);
+
+        var ui = { row: row, play: play, wave: wave, len: len, bars: wave.children };
+        play.onclick = function () { playClip(clip, ui); };
+
         box.appendChild(row);
-        if (box.parentNode && box.parentNode.scrollHeight) box.parentNode.scrollTop = box.parentNode.scrollHeight;
+        if (box.scrollHeight) box.scrollTop = box.scrollHeight;
     }
 
-    function playClip(clip, btn, label) {
-        if (V.playingEl === btn && V.playing) {   // وقف
+    function setBars(ui, fraction) {
+        var n = ui.bars.length;
+        var upto = Math.round(n * fraction);
+        for (var i = 0; i < n; i++) ui.bars[i].className = (i < upto) ? 'on' : '';
+    }
+
+    function resetUI(ui) {
+        ui.play.innerHTML = '<span class="material-symbols-outlined">play_arrow</span>';
+        setBars(ui, 0);
+    }
+
+    function playClip(clip, ui) {
+        if (V.playingUI === ui && V.playing) {      // وقف
             V.playing.pause();
-            V.playing = null;
-            btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">play_arrow</span>';
+            resetUI(ui);
+            V.playing = null; V.playingUI = null;
             return;
         }
         if (V.playing) {
             V.playing.pause();
-            if (V.playingEl) V.playingEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">play_arrow</span>';
+            if (V.playingUI) resetUI(V.playingUI);
         }
+
         var a = new Audio(clipUrl(clip));
-        V.playing = a; V.playingEl = btn;
-        btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">pause</span>';
+        V.playing = a; V.playingUI = ui;
+        ui.play.innerHTML = '<span class="material-symbols-outlined">pause</span>';
+
         a.onloadedmetadata = function () {
-            if (isFinite(a.duration) && a.duration > 0) label.textContent = fmt(a.duration * 1000) + (clip.sender === V.playerName ? '' : ' — ' + (clip.sender || 'الخصم'));
+            if (isFinite(a.duration) && a.duration > 0) ui.len.textContent = fmt(a.duration * 1000);
+        };
+        a.ontimeupdate = function () {
+            if (!a.duration) return;
+            setBars(ui, a.currentTime / a.duration);
         };
         a.onended = function () {
-            btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">play_arrow</span>';
-            V.playing = null;
+            resetUI(ui);
+            V.playing = null; V.playingUI = null;
         };
         var p = a.play();
-        if (p && p.catch) p.catch(function () { setStatus('دوس تاني عشان تشغّل الرسالة', 'warn'); });
+        if (p && p.catch) p.catch(function () { say(MSG.playFail, 'warn', 3000); resetUI(ui); });
     }
 
     async function loadClips() {
@@ -336,37 +430,64 @@
             V.roomId = decodeURIComponent(m[1]);
             V.playerName = decodeURIComponent(m[2]);
         }
-        ensureUI();
+        ensureStyles();
+        ensureToast();
+        ensureMicButton();
         paint();
         loadClips();
     }
 
     function handleServerMessage(data) {
         if (!data || !data.type) return false;
+
         if (data.type === 'voice_note') {
             renderClip(data.clip);
             return true;
         }
-        if (data.type === 'game_start' || data.type === 'score_update') {
-            loadClips();     // عشان أي مقاطع اتبعتت قبل ما نفتح الصفحة تظهر
-            return false;    // واللعبة تتعامل مع الرسالة زي ما هي
+
+        // الجولة الجديدة بتمسح الشات، فبنرجّع المقاطع تاني بعد المسح
+        if (data.type === 'score_update') {
+            setTimeout(function () {
+                V.seen = {};
+                if (V.playing) { try { V.playing.pause(); } catch (e) { } V.playing = null; V.playingUI = null; }
+                loadClips();
+            }, 80);
+            return false;
+        }
+
+        if (data.type === 'game_start') {
+            loadClips();
+            return false;
         }
         return false;
     }
 
-    // للتشخيص وقت التجربة (مش بيأثر على اللعب)
     function debug() {
+        var btn = V.btn;
         return {
             roomId: V.roomId,
             playerName: V.playerName,
             recording: V.recording,
             busy: V.busy,
             clipsRendered: Object.keys(V.seen).length,
-            lastError: V.lastError,
-            statusText: V.statusEl ? V.statusEl.textContent : null,
-            bubbles: Array.prototype.map.call(document.querySelectorAll('.voice-note'), function (n) {
-                return { id: n.dataset.clipId, text: n.innerText.trim() };
-            })
+            micButton: btn ? { display: getComputedStyle(btn).display, visible: btn.offsetParent !== null, rect: btn.getBoundingClientRect().toJSON(), nextToSend: (function () {
+                var s = document.querySelector('.bottom-input-bar .send-icon-btn');
+                if (!s) return null;
+                return Math.round(Math.abs(s.getBoundingClientRect().left - btn.getBoundingClientRect().right));
+            })() } : null,
+            topBarExists: !!document.getElementById('voice-bar'),
+            toast: V.toast ? { text: V.toast.textContent, shown: V.toast.className.indexOf('show') >= 0 } : null,
+            placeholder: (function () { var i = document.getElementById('chat-input'); return i ? i.getAttribute('placeholder') : null; })(),
+            bubbles: Array.prototype.map.call(document.querySelectorAll('.vox-clip'), function (n) {
+                var r = n.getBoundingClientRect();
+                return { id: n.dataset.clipId, cls: n.className, w: Math.round(r.width), h: Math.round(r.height), text: n.innerText.replace(/\n/g, ' ') };
+            }),
+            opponentPanel: (function () {
+                var p = document.getElementById('opponent-chat');
+                if (!p) return null;
+                var r = p.getBoundingClientRect();
+                return { h: Math.round(r.height), w: Math.round(r.width) };
+            })()
         };
     }
 
@@ -376,7 +497,6 @@
         toggle: toggle,
         start: startRecording,
         stop: stopRecording,
-        debug: debug,
-        clips: function () { return V.clips; }
+        debug: debug
     };
 })();
